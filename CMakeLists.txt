@@ -3,8 +3,10 @@ cmake_minimum_required(VERSION 3.23)
 project(Ashenwild VERSION 0.1.0 DESCRIPTION "A native C++ open-world survival adventure" LANGUAGES CXX)
 
 include(FetchContent)
+include(CTest)
 
 option(ASHENWILD_FETCH_JOLT "Fetch and build Jolt Physics" ON)
+option(ASHENWILD_BUILD_TESTS "Build ASHENWILD automated tests" ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,7 +29,15 @@ if(ASHENWILD_FETCH_JOLT)
     FetchContent_MakeAvailable(JoltPhysics)
 endif()
 
+add_library(ashenwild_gameplay
+    Game/Source/Gameplay/PlayerState.cpp
+    Game/Source/World/WorldClock.cpp
+)
+target_include_directories(ashenwild_gameplay PUBLIC Game/Source)
+target_compile_features(ashenwild_gameplay PUBLIC cxx_std_17)
+
 add_executable(ashenwild Game/Source/main.cpp)
+target_link_libraries(ashenwild PRIVATE ashenwild_gameplay)
 target_compile_features(ashenwild PRIVATE cxx_std_17)
 
 if(TARGET Jolt)
@@ -39,4 +49,11 @@ endif()
 
 if(APPLE)
     target_compile_definitions(ashenwild PRIVATE ASHENWILD_PLATFORM_MACOS=1)
+endif()
+
+if(ASHENWILD_BUILD_TESTS)
+    enable_testing()
+    add_executable(ashenwild_gameplay_tests Tests/GameplayTests.cpp)
+    target_link_libraries(ashenwild_gameplay_tests PRIVATE ashenwild_gameplay)
+    add_test(NAME gameplay_and_world_clock COMMAND ashenwild_gameplay_tests)
 endif()
